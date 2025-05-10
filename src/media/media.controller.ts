@@ -2,11 +2,11 @@ import { Controller, Post, Body, UseInterceptors, UploadedFile, Res, UploadedFil
 import { MediaService } from './media.service';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import ffmpeg from 'fluent-ffmpeg';
-import fs from 'fs';
+import * as fs from 'fs';
 import { Response } from 'express';
-import path from 'path';
+import * as path from 'path';
 import archiver from 'archiver';
-import tmp from 'tmp';
+import * as tmp from 'tmp';
 import { tmpdir } from 'os';
 import { v4 as uuidv4 } from 'uuid';
 import { Readable } from 'stream';
@@ -19,7 +19,8 @@ import { randomUUID } from 'crypto';
 export class MediaController {
   constructor(private readonly mediaService: MediaService) { }
 
-  @Post('trim-video')
+
+  @Post('trim')
   @UseInterceptors(FileInterceptor('file'))
   async trimVideo(
     @UploadedFile() file: Express.Multer.File,
@@ -56,7 +57,6 @@ export class MediaController {
       throw error;
     }
   }
-  
 
   @Post('extract-frame')
   @UseInterceptors(FileInterceptor('file'))
@@ -98,7 +98,6 @@ export class MediaController {
     archive.on('end', () => tmpDir.removeCallback());
   }
 
-
   @Post('overlay')
   @UseInterceptors(
     FileFieldsInterceptor(
@@ -108,7 +107,7 @@ export class MediaController {
       ],
       {
         storage: diskStorage({
-          destination: './files/uploads',
+          destination: './uploads',
           filename: (_req, file, cb) => {
             const ext = path.extname(file.originalname);
             cb(null, `${uuidv4()}${ext}`);
@@ -136,7 +135,7 @@ export class MediaController {
 
     const videoPath = videoFile.path;
     const outputFileName = `${uuidv4()}.mp4`;
-    const outputPath = path.join('./files/outputs', outputFileName);
+    const outputPath = path.join('./outputs', outputFileName);
 
     const xPos = `${x}%`;
     const yPos = `${y}%`;
@@ -157,7 +156,7 @@ export class MediaController {
     let imagePath
 
     try {
-      fs.mkdirSync('./files/outputs', { recursive: true });
+      fs.mkdirSync('./outputs', { recursive: true });
 
       let command = ffmpeg(videoPath).outputOptions('-y');
 
@@ -206,12 +205,11 @@ export class MediaController {
     }
   }
 
-
-  @Post('video-speed')
+  @Post('speed')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
-        destination: './files/uploads',
+        destination: './uploads',
         filename: (_, file, callback) => {
           const ext = path.extname(file.originalname);
           const filename = `${uuidv4()}${ext}`;
@@ -220,6 +218,7 @@ export class MediaController {
       }),
     }),
   )
+
   async changeSpeed(
     @UploadedFile() file: Express.Multer.File,
     @Body('speed') speed: string,
@@ -227,7 +226,7 @@ export class MediaController {
   ) {
     const inputPath = file.path;
     const outputFilename = `speed-${speed}x-${file.filename}`;
-    const outputPath = path.join('./files/outputs', outputFilename);
+    const outputPath = path.join('./uploads', outputFilename);
 
     const ffmpeg = spawn('ffmpeg', [
       '-i',
@@ -254,12 +253,11 @@ export class MediaController {
     });
   }
 
-
   @Post('video-to-audio')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
-        destination: './files/uploads',
+        destination: './uploads',
         filename: (_req, file, cb) => {
           const uniqueName = `${uuidv4()}${path.extname(file.originalname)}`;
           cb(null, uniqueName);
@@ -302,7 +300,10 @@ export class MediaController {
   }
 
 
-  @Post('audio-trim')
+
+
+
+  @Post('trim-audio')
   @UseInterceptors(FileInterceptor('file'))
   async trimAudio(@UploadedFile() file: Express.Multer.File, @Body() body: any, @Res() res: Response) {
     if (!file || !file.buffer) {
@@ -356,7 +357,9 @@ export class MediaController {
   }
 
 
-  @Post('audio-volume')
+
+
+  @Post('adjust-audio-volume')
   @UseInterceptors(FileInterceptor('file'))
   async adjustAudioVolume(
     @UploadedFile() file: Express.Multer.File,
@@ -408,8 +411,8 @@ export class MediaController {
       const stream = fs.createWriteStream(inputPath);
       stream.write(file.buffer);
       stream.end();
-      stream.on('finish', () => resolve());
-      stream.on('error', (e) => reject(e));
+      stream.on('finish', resolve);
+      stream.on('error', reject);
     });
 
     // Build atempo filter chain

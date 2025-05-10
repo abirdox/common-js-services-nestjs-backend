@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import ffmpeg from 'fluent-ffmpeg';
-import fs from 'fs';
-import path from 'path';
+import * as fs from 'fs';
+import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { exec } from 'child_process';
 
 @Injectable()
 export class MediaService {
 
-
+  
   createAudioFromVideo = (videoPath: string): Promise<string> => {
-    const audioPath = path.join('files', 'outputs', `${uuidv4()}.mp3`);
+    const audioPath = path.join('uploads', `${uuidv4()}.mp3`);
 
     return new Promise((resolve, reject) => {
       ffmpeg(videoPath)
@@ -22,6 +22,7 @@ export class MediaService {
         .save(audioPath);
     });
   };
+
 
   async trimAudio(file: Express.Multer.File, startTime: number, endTime: number): Promise<Buffer> {
     const inputFilePath = path.join(__dirname, 'uploads', file.filename);  // Path to the uploaded file
@@ -45,6 +46,7 @@ export class MediaService {
       throw new Error('Audio trimming failed');
     }
   }
+
 
   private executeCommand(command: string): Promise<void> {
     return new Promise((resolve, reject) => {
