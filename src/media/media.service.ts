@@ -1,44 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { CreateMediaDto } from './dto/create-media.dto';
-import { UpdateMediaDto } from './dto/update-media.dto';
-import { AnyFilesInterceptor, FileFieldsInterceptor, FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import ffmpeg from 'fluent-ffmpeg';
-import * as fs from 'fs';
-import { Response } from 'express';
-import * as path from 'path';
-import archiver from 'archiver';
-import * as tmp from 'tmp';
-import { tmpdir } from 'os';
+import fs from 'fs';
+import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { Readable } from 'stream';
-import multer, { diskStorage } from 'multer';
-import { exec, spawn } from 'child_process';
-import { randomUUID } from 'crypto';
+import { exec } from 'child_process';
 
 @Injectable()
 export class MediaService {
-  create(createMediaDto: CreateMediaDto) {
-    return 'This action adds a new media';
-  }
 
-  findAll() {
-    return `This action returns all media`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} media`;
-  }
-
-  update(id: number, updateMediaDto: UpdateMediaDto) {
-    return `This action updates a #${id} media`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} media`;
-  }
 
   createAudioFromVideo = (videoPath: string): Promise<string> => {
-    const audioPath = path.join('uploads', `${uuidv4()}.mp3`);
+    const audioPath = path.join('files', 'outputs', `${uuidv4()}.mp3`);
 
     return new Promise((resolve, reject) => {
       ffmpeg(videoPath)
@@ -50,24 +22,6 @@ export class MediaService {
         .save(audioPath);
     });
   };
-
-  // async trimAudio(inputFilePath: string, outputFilePath: string, startTime: number, endTime: number): Promise<string> {
-  //   return new Promise((resolve, reject) => {
-  //     ffmpeg(inputFilePath)
-  //       .setStartTime(startTime)
-  //       .setDuration(endTime - startTime)
-  //       .output(outputFilePath)
-  //       .on('end', () => {
-  //         // Audio trimmed successfully, return the URL
-  //         resolve(outputFilePath);
-  //       })
-  //       .on('error', (err) => {
-  //         console.error('Error trimming audio:', err);
-  //         reject(err);
-  //       })
-  //       .run();
-  //   });
-  // }
 
   async trimAudio(file: Express.Multer.File, startTime: number, endTime: number): Promise<Buffer> {
     const inputFilePath = path.join(__dirname, 'uploads', file.filename);  // Path to the uploaded file
